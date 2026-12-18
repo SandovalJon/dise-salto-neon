@@ -176,7 +176,14 @@ function drawTiled(img, off, y, h){
   if (!img) return;
   const w = img.width * (h / img.height);
   let x = - (off % w);
-  for (; x < W; x += w) ctx.drawImage(img, x, y, w, h);
+  let i = Math.floor(off / w);
+  for (; x < W; x += w, i++){
+    if (i % 2 === 0){ ctx.drawImage(img, x, y, w, h); }
+    else { // baldosa espejo: los bordes casan y no se ve la costura
+      ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1);
+      ctx.drawImage(img, 0, 0, w, h); ctx.restore();
+    }
+  }
 }
 
 function drawHeart(x, y, r, color){
@@ -220,13 +227,13 @@ function draw(){
     else { ctx.fillStyle = '#f59e0b'; ctx.fillRect(o.x, o.y - o.h, o.w, o.h); }
   }
 
-  // Dise
-  const blink = player.invuln > 0 && (state.t % 8 < 4);
-  if (!blink){
-    const bob = player.onGround ? Math.abs(Math.sin(player.bob)) * 7 : 0;
-    if (IMG.dise) ctx.drawImage(IMG.dise, player.x, player.y - player.h - bob, player.w, player.h);
-    else { ctx.fillStyle = '#ff4fa0'; ctx.fillRect(player.x, player.y - player.h, player.w, player.h); }
-  }
+  // Dise (tras un golpe parpadea en semitransparente, sin desaparecer)
+  const ghost = player.invuln > 0 && (state.t % 8 < 4);
+  const bob = player.onGround ? Math.abs(Math.sin(player.bob)) * 7 : 0;
+  if (ghost) ctx.globalAlpha = 0.3;
+  if (IMG.dise) ctx.drawImage(IMG.dise, player.x, player.y - player.h - bob, player.w, player.h);
+  else { ctx.fillStyle = '#ff4fa0'; ctx.fillRect(player.x, player.y - player.h, player.w, player.h); }
+  ctx.globalAlpha = 1;
 
   // HUD
   ctx.font = '700 21px "Segoe UI", sans-serif';
@@ -241,6 +248,16 @@ function draw(){
   ctx.fillStyle = '#bda8e0';
   ctx.fillText('Velocidad x' + (state.speed / 6).toFixed(1), 18, 58);
   ctx.fillText('Récord: ' + state.best, W - 150, 58);
+
+  if (state.mode === 'pause'){
+    ctx.fillStyle = 'rgba(5,2,16,.45)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#7df9ff'; ctx.font = '900 44px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 8;
+    ctx.fillText('⏸ PAUSA', W / 2, H / 2);
+    ctx.font = '700 17px "Segoe UI", sans-serif'; ctx.fillStyle = '#ffd7f2';
+    ctx.fillText('Pulsa P para seguir', W / 2, H / 2 + 34);
+    ctx.shadowBlur = 0; ctx.textAlign = 'left';
+  }
 }
 
 function loop(ts){
